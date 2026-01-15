@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dünyayı Kurtar - İklim Değişikliğini Durdur</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@600;700&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            background: #064e3b;
+            user-select: none;
+            touch-action: none;
+        }
+
+        #main-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            gap: 4px;
+            background: #064e3b;
+        }
+
+        .player-zone {
+            position: relative;
+            flex: 1;
+            height: 100%;
+            background: linear-gradient(to bottom, #dcfce7 0%, #f0fdf4 100%);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header-panel {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            border-bottom: 2px solid rgba(0,0,0,0.1);
+        }
+
+        .mode-container {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 10px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 0.75rem;
+            cursor: pointer;
+            text-align: center;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.correct { background: #10b981; color: white; }
+        .mode-btn.wrong { background: #ef4444; color: white; }
+        
+        .mode-btn.active {
+            border-color: #064e3b;
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .mode-btn:not(.active) { opacity: 0.4; }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 5px 15px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            background: rgba(255,255,255,0.5);
+        }
+
+        .balloon {
+            position: absolute;
+            width: 120px;
+            height: 145px;
+            border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+            cursor: pointer;
+            box-shadow: inset -5px -5px 10px rgba(0,0,0,0.15);
+            z-index: 10;
+        }
+
+        .balloon-text {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 6px;
+            border-radius: 8px;
+            color: #1a1a1a;
+            font-size: 0.7rem;
+            line-height: 1.1;
+            font-weight: 800;
+            pointer-events: none;
+        }
+
+        #start-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .win-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 78, 59, 0.95);
+            z-index: 500;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .fidan-award {
+            font-size: 100px;
+            animation: grow 2s ease-out forwards;
+        }
+
+        @keyframes grow {
+            0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .certificate {
+            background: #fef3c7;
+            border: 8px double #92400e;
+            padding: 20px;
+            color: #78350f;
+            max-width: 90%;
+            margin-top: 20px;
+            border-radius: 4px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .feedback {
+            position: absolute;
+            pointer-events: none;
+            font-size: 2.5rem;
+            font-weight: 900;
+            animation: floatUp 0.6s ease-out forwards;
+            z-index: 200;
+        }
+
+        @keyframes floatUp {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-100px); }
+        }
+    </style>
+</head>
+<body>
+
+<audio id="snd-pop" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
+<audio id="snd-correct" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+<audio id="snd-error" src="https://assets.mixkit.co/active_storage/sfx/951/951-preview.mp3"></audio>
+<audio id="snd-victory" src="https://assets.mixkit.co/active_storage/sfx/1433/1433-preview.mp3"></audio>
+
+<div id="start-screen">
+    <div class="text-8xl mb-4 animate-bounce">🌍</div>
+    <h1 class="text-6xl font-black text-white mb-2 font-['Fredoka_One']">DÜNYAYI KURTAR</h1>
+    <h2 class="text-2xl text-green-300 mb-8 font-bold">İklim Değişikliğini Durdur!</h2>
+    
+    <div class="grid grid-cols-2 gap-4 max-w-xl mb-10 text-sm">
+        <div class="bg-white/10 p-4 rounded-xl border border-white/20">
+            <h3 class="text-green-400 font-bold mb-2">✅ HEDEF: DOĞRU</h3>
+            <p>Ağaç dikmek, geri dönüşüm, tasarruf gibi balonları vur!</p>
+        </div>
+        <div class="bg-white/10 p-4 rounded-xl border border-white/20">
+            <h3 class="text-red-400 font-bold mb-2">❌ HEDEF: YANLIŞ</h3>
+            <p>Plastik poşet, su israfı gibi balonları vur!</p>
+        </div>
+    </div>
+
+    <button onclick="startGame()" class="bg-green-500 hover:bg-green-400 text-white font-black py-5 px-16 rounded-2xl text-3xl shadow-[0_10px_0_rgb(21,128,61)] transition-all active:translate-y-1 active:shadow-none">OYUNA BAŞLA</button>
+</div>
+
+<div id="main-container">
+    <!-- OYUNCU 1 -->
+    <div id="p1-zone" class="player-zone">
+        <div class="header-panel">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">P1 Seçimi:</div>
+            <div class="mode-container">
+                <div id="p1-btn-correct" class="mode-btn correct active" onclick="setMode('p1', 'correct')">DOĞRU</div>
+                <div id="p1-btn-wrong" class="mode-btn wrong" onclick="setMode('p1', 'wrong')">YANLIŞ</div>
+            </div>
+            <div class="stats-row">
+                <div class="text-green-700">P1: <span id="p1-score">0</span></div>
+                <div id="p1-lives">❤️❤️❤️</div>
+            </div>
+        </div>
+        <div id="p1-game-area" class="relative flex-grow"></div>
+        <div id="p1-win" class="win-overlay">
+            <div class="fidan-award">🌱</div>
+            <h2 class="text-5xl font-black text-green-400 mt-4">TEBRİKLER!</h2>
+            <p class="text-2xl font-bold">DÜNYAYI KURTARDIN!</p>
+            
+            <div class="certificate">
+                <p class="text-sm uppercase tracking-widest font-bold">İklim Kahramanı Sertifikası</p>
+                <h3 class="text-3xl font-black my-4">OYUNCU 1</h3>
+                <p class="text-lg italic">Gelecek nesillere daha yeşil bir dünya bıraktığın için teşekkürler. Adına sembolik bir <b>fidan</b> dikildi!</p>
+            </div>
+
+            <button onclick="location.reload()" class="mt-8 bg-green-500 hover:bg-green-600 text-white px-12 py-4 rounded-2xl font-black text-2xl shadow-lg">YENİDEN BAŞLA</button>
+        </div>
+    </div>
+
+    <!-- OYUNCU 2 -->
+    <div id="p2-zone" class="player-zone">
+        <div class="header-panel">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">P2 Seçimi:</div>
+            <div class="mode-container">
+                <div id="p2-btn-correct" class="mode-btn correct active" onclick="setMode('p2', 'correct')">DOĞRU</div>
+                <div id="p2-btn-wrong" class="mode-btn wrong" onclick="setMode('p2', 'wrong')">YANLIŞ</div>
+            </div>
+            <div class="stats-row">
+                <div class="text-green-700">P2: <span id="p2-score">0</span></div>
+                <div id="p2-lives">❤️❤️❤️</div>
+            </div>
+        </div>
+        <div id="p2-game-area" class="relative flex-grow"></div>
+        <div id="p2-win" class="win-overlay">
+            <div class="fidan-award">🌱</div>
+            <h2 class="text-5xl font-black text-green-400 mt-4">TEBRİKLER!</h2>
+            <p class="text-2xl font-bold">DÜNYAYI KURTARDIN!</p>
+            
+            <div class="certificate">
+                <p class="text-sm uppercase tracking-widest font-bold">İklim Kahramanı Sertifikası</p>
+                <h3 class="text-3xl font-black my-4">OYUNCU 2</h3>
+                <p class="text-lg italic">Gelecek nesillere daha yeşil bir dünya bıraktığın için teşekkürler. Adına sembolik bir <b>fidan</b> dikildi!</p>
+            </div>
+
+            <button onclick="location.reload()" class="mt-8 bg-green-500 hover:bg-green-600 text-white px-12 py-4 rounded-2xl font-black text-2xl shadow-lg">YENİDEN BAŞLA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const behaviorData = [
+        { text: "Ağaç dikmek", type: "correct", color: "#22c55e" },
+        { text: "Geri dönüşüm", type: "correct", color: "#10b981" },
+        { text: "Suyu tasarruflu kullan", type: "correct", color: "#0ea5e9" },
+        { text: "Güneş paneli kurmak", type: "correct", color: "#f59e0b" },
+        { text: "Bez çanta kullanmak", type: "correct", color: "#14b8a6" },
+        { text: "Bisiklete binmek", type: "correct", color: "#84cc16" },
+        { text: "Suyu açık bırakmak", type: "wrong", color: "#ef4444" },
+        { text: "Plastik poşet", type: "wrong", color: "#f87171" },
+        { text: "Orman yakmak", type: "wrong", color: "#b91c1c" },
+        { text: "Işıkları açık bırak", type: "wrong", color: "#dc2626" },
+        { text: "Denize çöp atmak", type: "wrong", color: "#991b1b" },
+        { text: "Araba egzozu", type: "wrong", color: "#451a03" }
+    ];
+
+    const players = {
+        p1: { score: 0, lives: 3, mode: 'correct', area: document.getElementById('p1-game-area') },
+        p2: { score: 0, lives: 3, mode: 'correct', area: document.getElementById('p2-game-area') }
+    };
+
+    let gameActive = false;
+    let spawnIntervals = [];
+
+    function playSound(id) {
+        const s = document.getElementById(id);
+        if (s) { s.currentTime = 0; s.play().catch(() => {}); }
+    }
+
+    function setMode(p, mode) {
+        players[p].mode = mode;
+        document.getElementById(`${p}-btn-correct`).classList.toggle('active', mode === 'correct');
+        document.getElementById(`${p}-btn-wrong`).classList.toggle('active', mode === 'wrong');
+    }
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        gameActive = true;
+        spawnIntervals.push(setInterval(() => spawnBalloon('p1'), 1500));
+        spawnIntervals.push(setInterval(() => spawnBalloon('p2'), 1500));
+    }
+
+    function spawnBalloon(p) {
+        if (!gameActive || players[p].lives <= 0) return;
+
+        const content = behaviorData[Math.floor(Math.random() * behaviorData.length)];
+        const balloon = document.createElement('div');
+        balloon.className = 'balloon';
+        balloon.style.backgroundColor = content.color;
+        balloon.innerHTML = `<div class="balloon-text">${content.text}</div>`;
+        
+        const area = players[p].area;
+        const startX = Math.random() * (area.clientWidth - 130) + 10;
+        balloon.style.left = startX + 'px';
+        balloon.style.bottom = '-160px';
+        
+        area.appendChild(balloon);
+
+        let bottomPos = -160;
+        let speed = 2 + (players[p].score / 150);
+
+        const move = setInterval(() => {
+            if (!gameActive) { clearInterval(move); balloon.remove(); return; }
+            bottomPos += speed;
+            balloon.style.bottom = bottomPos + 'px';
+            if (bottomPos > area.clientHeight) {
+                clearInterval(move);
+                if (content.type === players[p].mode) loseLife(p);
+                balloon.remove();
+            }
+        }, 16);
+
+        const pop = (e) => {
+            if (e.cancelable) e.preventDefault();
+            if (balloon.classList.contains('popped') || !gameActive) return;
+
+            clearInterval(move);
+            balloon.style.pointerEvents = 'none';
+            balloon.style.transform = 'scale(1.5)';
+            balloon.style.opacity = '0';
+            balloon.classList.add('popped');
+            playSound('snd-pop');
+
+            if (content.type === players[p].mode) {
+                players[p].score += 10;
+                document.getElementById(`${p}-score`).innerText = players[p].score;
+                showFeedback(p, "🌿", "#16a34a", balloon.offsetLeft + 40, balloon.offsetTop + 40);
+                playSound('snd-correct');
+                if (players[p].score >= 100) win(p);
+            } else {
+                loseLife(p);
+                showFeedback(p, "⚠️", "#dc2626", balloon.offsetLeft + 40, balloon.offsetTop + 40);
+                playSound('snd-error');
+            }
+            setTimeout(() => balloon.remove(), 200);
+        };
+
+        balloon.addEventListener('mousedown', pop);
+        balloon.addEventListener('touchstart', pop);
+    }
+
+    function loseLife(p) {
+        players[p].lives--;
+        const l = Math.max(0, players[p].lives);
+        document.getElementById(`${p}-lives`).innerText = "❤️".repeat(l) + "🖤".repeat(3-l);
+        if (players.p1.lives <= 0 && players.p2.lives <= 0) {
+            gameActive = false;
+            alert("Oyun Bitti! Dünya çok ısındı. Tekrar denemelisin!");
+            location.reload();
+        }
+    }
+
+    function showFeedback(p, text, color, x, y) {
+        const f = document.createElement('div');
+        f.className = 'feedback';
+        f.innerText = text;
+        f.style.color = color;
+        f.style.left = x + 'px';
+        f.style.top = y + 'px';
+        players[p].area.appendChild(f);
+        setTimeout(() => f.remove(), 600);
+    }
+
+    function win(p) {
+        gameActive = false;
+        spawnIntervals.forEach(clearInterval);
+        playSound('snd-victory');
+        document.getElementById(`${p}-win`).style.display = 'flex';
+    }
+</script>
+
+</body>
+</html>
